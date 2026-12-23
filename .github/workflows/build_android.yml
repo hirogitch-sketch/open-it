@@ -1,0 +1,98 @@
+name: Build Android APK (OPEN IT)
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Analyze, Test & Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.27.4"
+          channel: stable
+          cache: true
+
+      - name: Bootstrap missing Android/iOS platform scaffolding
+        shell: bash
+        run: |
+          if [ ! -f "android/gradlew" ]; then
+            echo "Bootstrapping Flutter platform skeleton without overwriting source files..."
+            SKEL_DIR="$(mktemp -d)"
+            flutter create \
+              --org com.openit \
+              --project-name open_it \
+              --platforms=android,ios \
+              "$SKEL_DIR/open_it"
+            mkdir -p android ios
+            cp -rn "$SKEL_DIR/open_it/android/." android/
+            cp -rn "$SKEL_DIR/open_it/ios/." ios/
+            rm -rf "$SKEL_DIR"
+          fi
+
+          # Apply OPEN IT AndroidManifest overrides (label + offline audio permissions)
+          if [ -f "android_overrides/AndroidManifest.xml" ]; then
+            cp -f android_overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          fi
+
+          # Ensure Android app ID is com.openit.player and minSdk is at least 23
+          GRADLE_KTS="android/app/build.gradle.kts"
+          GRADLE_GROOVY="android/app/build.gradle"
+          if [ -f "$GRADLE_KTS" ]; then
+            sed -i 's/applicationId = ".*"/applicationId = "com.openit.player"/' "$GRADLE_KTS"
+            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' "$GRADLE_KTS"
+          elif [ -f "$GRADLE_GROOVY" ]; then
+            sed -i 's/applicationId ".*"/applicationId "com.openit.player"/' "$GRADLE_GROOVY"
+            sed -i 's/applicationId = ".*"/applicationId = "com.openit.player"/' "$GRADLE_GROOVY"
+            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' "$GRADLE_GROOVY"
+            sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' "$GRADLE_GROOVY"
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build Debug APK
+        run: flutter build apk --debug
+
+      - name: Build Release APK (unsigned)
+        run: flutter build apk --release
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-it-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-it-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
