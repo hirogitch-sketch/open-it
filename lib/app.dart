@@ -16,10 +16,13 @@ class OpenItApp extends ConsumerWidget {
     final themeSettings = ref.watch(themeControllerProvider);
     final locale = ref.watch(localeProvider);
 
+    final builtTheme = AppTheme.build(themeSettings);
+
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.build(themeSettings),
+      theme: builtTheme,
+      darkTheme: builtTheme,
       themeMode: ThemeMode.dark,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,

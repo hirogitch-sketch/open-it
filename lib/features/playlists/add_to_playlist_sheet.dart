@@ -14,73 +14,111 @@ Future<void> showCreatePlaylistDialog(
   String? initialDescription,
   String? editingId,
 }) async {
-  final l10n = AppLocalizations.of(context);
-  final colors = OpenItColors.of(context);
-  final nameCtrl = TextEditingController(text: initialName ?? '');
-  final descCtrl = TextEditingController(text: initialDescription ?? '');
-
   await showDialog<void>(
     context: context,
-    builder: (dialogCtx) {
-      return AlertDialog(
-        backgroundColor: colors.surface,
-        title: Text(
-          editingId == null
-              ? l10n.tr('library_create_playlist')
-              : l10n.tr('playlist_edit'),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: l10n.tr('playlist_name_hint'),
-              ),
+    builder: (_) => _CreatePlaylistDialog(
+      initialName: initialName,
+      initialDescription: initialDescription,
+      editingId: editingId,
+    ),
+  );
+}
+
+class _CreatePlaylistDialog extends ConsumerStatefulWidget {
+  const _CreatePlaylistDialog({
+    this.initialName,
+    this.initialDescription,
+    this.editingId,
+  });
+
+  final String? initialName;
+  final String? initialDescription;
+  final String? editingId;
+
+  @override
+  ConsumerState<_CreatePlaylistDialog> createState() =>
+      _CreatePlaylistDialogState();
+}
+
+class _CreatePlaylistDialogState extends ConsumerState<_CreatePlaylistDialog> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _descCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.initialName ?? '');
+    _descCtrl = TextEditingController(text: widget.initialDescription ?? '');
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _descCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = OpenItColors.of(context);
+
+    return AlertDialog(
+      backgroundColor: colors.surface,
+      title: Text(
+        widget.editingId == null
+            ? l10n.tr('library_create_playlist')
+            : l10n.tr('playlist_edit'),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _nameCtrl,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: l10n.tr('playlist_name_hint'),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: descCtrl,
-              maxLines: 2,
-              decoration: InputDecoration(
-                hintText: l10n.tr('playlist_desc_hint'),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(),
-            child: Text(l10n.tr('cancel')),
           ),
-          FilledButton(
-            onPressed: () async {
-              final name = nameCtrl.text.trim();
-              if (name.isEmpty) return;
-              final ctrl = ref.read(playlistControllerProvider.notifier);
-              if (editingId == null) {
-                await ctrl.createPlaylist(
-                  name: name,
-                  description: descCtrl.text.trim(),
-                );
-              } else {
-                await ctrl.renamePlaylist(
-                  editingId,
-                  name: name,
-                  description: descCtrl.text.trim(),
-                );
-              }
-              if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-            },
-            child: Text(l10n.tr('save')),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _descCtrl,
+            maxLines: 2,
+            decoration: InputDecoration(
+              hintText: l10n.tr('playlist_desc_hint'),
+            ),
           ),
         ],
-      );
-    },
-  );
-  nameCtrl.dispose();
-  descCtrl.dispose();
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.tr('cancel')),
+        ),
+        FilledButton(
+          onPressed: () async {
+            final name = _nameCtrl.text.trim();
+            if (name.isEmpty) return;
+            final ctrl = ref.read(playlistControllerProvider.notifier);
+            if (widget.editingId == null) {
+              await ctrl.createPlaylist(
+                name: name,
+                description: _descCtrl.text.trim(),
+              );
+            } else {
+              await ctrl.renamePlaylist(
+                widget.editingId!,
+                name: name,
+                description: _descCtrl.text.trim(),
+              );
+            }
+            if (mounted) Navigator.of(context).pop();
+          },
+          child: Text(l10n.tr('save')),
+        ),
+      ],
+    );
+  }
 }
 
 Future<void> showAddToPlaylistSheet(
