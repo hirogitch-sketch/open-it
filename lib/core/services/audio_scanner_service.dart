@@ -221,7 +221,7 @@ class AudioScannerService {
 
       if (metadata.pictures.isNotEmpty) {
         final pic = metadata.pictures.first;
-        final ext = pic.mimeType.toLowerCase().contains('png') ? 'png' : 'jpg';
+        final ext = pic.mimetype.toLowerCase().contains('png') ? 'png' : 'jpg';
         final artFile = File(p.join(artworkDir.path, '$trackId.$ext'));
         if (!await artFile.exists() && pic.bytes.isNotEmpty) {
           await artFile.writeAsBytes(pic.bytes, flush: true);

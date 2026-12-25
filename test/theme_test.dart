@@ -22,7 +22,7 @@ void main() {
 
     final reloaded = ThemeController(prefs);
     expect(reloaded.state.useCustomAccent, isTrue);
-    expect(reloaded.state.customAccent.value, customColor.value);
+    expect(reloaded.state.customAccent, customColor);
     expect(reloaded.state.amoledMode, isTrue);
     expect(reloaded.state.activeBackground, const Color(0xFF000000));
     expect(reloaded.state.gradientIntensity, closeTo(0.4, 0.001));

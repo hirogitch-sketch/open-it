@@ -101,7 +101,11 @@ class ThemeController extends StateNotifier<ThemeSettingsState> {
   }
 
   Future<void> setCustomAccent(Color color) async {
-    final opaque = Color(color.value | 0xFF000000);
+    final opaque = color.withAlpha(255);
+    final argb = (((opaque.a * 255).round() & 0xFF) << 24) |
+        (((opaque.r * 255).round() & 0xFF) << 16) |
+        (((opaque.g * 255).round() & 0xFF) << 8) |
+        ((opaque.b * 255).round() & 0xFF);
     state = state.copyWith(
       useCustomAccent: true,
       customAccent: opaque,
@@ -109,7 +113,7 @@ class ThemeController extends StateNotifier<ThemeSettingsState> {
     await _prefs.setBool(AppConstants.prefUseCustomAccent, true);
     await _prefs.setString(
       AppConstants.prefCustomAccentHex,
-      opaque.value.toRadixString(16).padLeft(8, '0'),
+      argb.toRadixString(16).padLeft(8, '0'),
     );
   }
 

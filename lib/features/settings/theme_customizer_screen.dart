@@ -244,7 +244,7 @@ class _ThemeCustomizerScreenState extends ConsumerState<ThemeCustomizerScreen> {
               runSpacing: 12,
               children: ThemePreset.customAccentPalette.map((swatch) {
                 final selected = settings.useCustomAccent &&
-                    settings.customAccent.value == swatch.value;
+                    settings.customAccent == swatch;
                 return InkWell(
                   borderRadius: BorderRadius.circular(999),
                   onTap: () => controller.setCustomAccent(swatch),
