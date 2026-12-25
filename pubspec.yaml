@@ -21,7 +21,7 @@ dependencies:
   audio_service: ^0.18.18
   file_picker: ^8.0.3
   permission_handler: ^11.4.0
-  audio_metadata_reader: ^1.8.1
+  audio_metadata_reader: ^1.4.1
 
 dev_dependencies:
   flutter_test:
