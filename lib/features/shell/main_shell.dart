@@ -72,20 +72,22 @@ class _MainShellState extends State<MainShell> {
       extendBody: true,
       body: Stack(
         children: [
-          // Ambient blue/custom top glow
+          // Ambient blue/custom top glow isolated from scroll repaints
           Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.4, -0.95),
-                    radius: 1.15,
-                    colors: [
-                      colors.accent.withAlpha(
-                        (colors.gradientIntensity * 95).round(),
-                      ),
-                      colors.background,
-                    ],
+            child: RepaintBoundary(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.4, -0.95),
+                      radius: 1.15,
+                      colors: [
+                        colors.accent.withAlpha(
+                          (colors.gradientIntensity * 95).round(),
+                        ),
+                        colors.background,
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -95,7 +97,9 @@ class _MainShellState extends State<MainShell> {
             bottom: false,
             child: IndexedStack(
               index: _index,
-              children: pages,
+              children: pages
+                  .map((page) => RepaintBoundary(child: page))
+                  .toList(),
             ),
           ),
           // Persistent Mini-Player floating above bottom navigation
@@ -103,22 +107,24 @@ class _MainShellState extends State<MainShell> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  MiniPlayerBar(
-                    onEmptyTap: () => setState(() => _index = 2),
-                  ),
-                  _BottomNavBar(
-                    selectedIndex: _index,
-                    onSelect: (value) => setState(() => _index = value),
-                    homeLabel: l10n.tr('nav_home'),
-                    searchLabel: l10n.tr('nav_search'),
-                    libraryLabel: l10n.tr('nav_library'),
-                  ),
-                ],
+            child: RepaintBoundary(
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    MiniPlayerBar(
+                      onEmptyTap: () => setState(() => _index = 2),
+                    ),
+                    _BottomNavBar(
+                      selectedIndex: _index,
+                      onSelect: (value) => setState(() => _index = value),
+                      homeLabel: l10n.tr('nav_home'),
+                      searchLabel: l10n.tr('nav_search'),
+                      libraryLabel: l10n.tr('nav_library'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

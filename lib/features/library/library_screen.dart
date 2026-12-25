@@ -88,6 +88,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     ];
 
     return ListView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 170),
       children: [
         Row(
@@ -106,6 +109,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
               tooltip: l10n.tr('library_create_playlist'),
               icon: const Icon(Icons.playlist_add_rounded, size: 22),
+            ),
+            const SizedBox(width: 6),
+            IconButton.filledTonal(
+              onPressed: libraryState.isScanning ? null : () async {
+                final result = await library.scanWatchedAndDefaultFolders();
+                if (result == null) return;
+                widget.onFeedback(
+                  l10n.tr(result.key).replaceAll('{n}', '${result.count}'),
+                  isError: result.isError,
+                );
+              },
+              style: IconButton.styleFrom(
+                backgroundColor: colors.surfaceElevated,
+                foregroundColor: colors.secondaryAccent,
+              ),
+              tooltip: l10n.tr('action_auto_scan'),
+              icon: const Icon(Icons.sync_rounded, size: 20),
             ),
             const SizedBox(width: 6),
             IconButton.filledTonal(

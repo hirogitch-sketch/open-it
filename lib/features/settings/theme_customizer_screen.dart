@@ -73,6 +73,9 @@ class _ThemeCustomizerScreenState extends ConsumerState<ThemeCustomizerScreen> {
         ],
       ),
       body: ListView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 40),
         children: [
           // Live Player Preview Card

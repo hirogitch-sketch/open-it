@@ -86,6 +86,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               }).toList());
 
     return ListView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 170),
       children: [
         Text(

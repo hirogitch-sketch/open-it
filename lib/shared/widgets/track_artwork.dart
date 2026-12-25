@@ -24,9 +24,9 @@ class TrackArtwork extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = OpenItColors.of(context);
     final radius = BorderRadius.circular(borderRadius);
-    final hasFile = artworkPath != null &&
-        artworkPath!.isNotEmpty &&
-        File(artworkPath!).existsSync();
+    final path = artworkPath;
+    final hasPath = path != null && path.isNotEmpty;
+    final decodeSize = (size * 2.5).round().clamp(64, 1024);
 
     Widget fallback() {
       return Container(
@@ -51,14 +51,19 @@ class TrackArtwork extends StatelessWidget {
       );
     }
 
+    // Avoid synchronous File.existsSync() during build/scroll for smooth 60/120fps.
     final art = ClipRRect(
       borderRadius: radius,
-      child: hasFile
+      child: hasPath
           ? Image.file(
-              File(artworkPath!),
+              File(path),
               width: size,
               height: size,
               fit: BoxFit.cover,
+              cacheWidth: decodeSize,
+              cacheHeight: decodeSize,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
               errorBuilder: (_, __, ___) => fallback(),
             )
           : fallback(),

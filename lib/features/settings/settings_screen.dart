@@ -14,6 +14,7 @@ import '../library/library_controller.dart';
 import '../player/player_controller.dart';
 import '../player/sleep_timer_controller.dart';
 import '../playlists/playlist_controller.dart';
+import 'about_screen.dart';
 import 'theme_customizer_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -180,6 +181,9 @@ class SettingsScreen extends ConsumerWidget {
         title: Text(l10n.tr('settings_title')),
       ),
       body: ListView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
         children: [
           _SectionHeader(label: l10n.tr('settings_section_appearance')),
@@ -288,6 +292,25 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   trailing: Icon(Icons.chevron_right_rounded, color: colors.textSecondary),
                   onTap: () => _showWatchedFoldersDialog(context, ref, l10n),
+                ),
+                const Divider(indent: 68),
+                ListTile(
+                  leading: _IconBadge(
+                    icon: Icons.autorenew_rounded,
+                    color: colors.secondaryAccent,
+                  ),
+                  title: Text(
+                    l10n.tr('settings_auto_scan'),
+                    style: textTheme.titleMedium,
+                  ),
+                  subtitle: Text(
+                    l10n.tr('settings_auto_scan_subtitle'),
+                    style: textTheme.bodySmall,
+                  ),
+                  trailing: Switch(
+                    value: libraryState.autoScanOnLaunch,
+                    onChanged: library.toggleAutoScanOnLaunch,
+                  ),
                 ),
                 const Divider(indent: 68),
                 ListTile(
@@ -446,6 +469,13 @@ class SettingsScreen extends ConsumerWidget {
           _SectionHeader(label: l10n.tr('settings_section_about')),
           GlassCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AboutScreen(),
+                ),
+              );
+            },
             child: Row(
               children: [
                 _IconBadge(
@@ -458,16 +488,22 @@ class SettingsScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${AppConstants.appName} v${AppConstants.appVersion}',
+                        '${AppConstants.appName} v${AppConstants.appVersion} (${AppConstants.appBuildNumber})',
                         style: textTheme.titleMedium,
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        l10n.tr('settings_offline_badge'),
+                        '${AppConstants.developerName} • ${l10n.tr('settings_offline_badge')}',
                         style: textTheme.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.textSecondary,
                 ),
               ],
             ),

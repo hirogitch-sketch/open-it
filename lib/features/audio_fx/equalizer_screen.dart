@@ -40,6 +40,9 @@ class EqualizerScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
         children: [
           // Master EQ Card

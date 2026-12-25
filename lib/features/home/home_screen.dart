@@ -39,8 +39,9 @@ class HomeScreen extends ConsumerWidget {
     WidgetRef ref,
     AppLocalizations l10n,
   ) async {
-    final result =
-        await ref.read(libraryControllerProvider.notifier).pickAndScanFolder();
+    final result = await ref
+        .read(libraryControllerProvider.notifier)
+        .scanWatchedAndDefaultFolders();
     if (result == null) return;
     final text = l10n.tr(result.key).replaceAll('{n}', '${result.count}');
     onFeedback(text, isError: result.isError);
@@ -73,6 +74,9 @@ class HomeScreen extends ConsumerWidget {
     final recentAdded = libraryState.tracks.take(8).toList();
 
     return ListView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 170),
       children: [
         // Top header
@@ -207,8 +211,13 @@ class HomeScreen extends ConsumerWidget {
                           : const Icon(Icons.folder_open_rounded, size: 18),
                       label: Text(
                         libraryState.isScanning
-                            ? l10n.tr('scanning')
-                            : l10n.tr('action_scan_folder'),
+                            ? (libraryState.scanFoundCount > 0
+                                ? l10n.tr('scanning_found').replaceAll(
+                                      '{n}',
+                                      '${libraryState.scanFoundCount}',
+                                    )
+                                : l10n.tr('scanning'))
+                            : l10n.tr('action_auto_scan'),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),

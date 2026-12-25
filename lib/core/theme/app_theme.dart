@@ -122,6 +122,12 @@ class AppTheme {
       scaffoldBackgroundColor: bg,
       canvasColor: bg,
       splashFactory: InkSparkle.splashFactory,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       extensions: [tokens],
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,

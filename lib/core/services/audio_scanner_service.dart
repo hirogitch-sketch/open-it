@@ -34,6 +34,15 @@ class AudioScannerService {
     '/storage/emulated/0/Podcasts',
   ];
 
+  Future<bool> hasAudioPermission() async {
+    if (!Platform.isAndroid) return true;
+    final audioGranted = await Permission.audio.isGranted ||
+        await Permission.audio.isLimited;
+    if (audioGranted) return true;
+    return await Permission.storage.isGranted ||
+        await Permission.storage.isLimited;
+  }
+
   Future<bool> requestAudioPermission() async {
     if (!Platform.isAndroid) return true;
 
@@ -75,6 +84,7 @@ class AudioScannerService {
   Future<ScanResult> scanFolder(
     String folderPath, {
     int minDurationMs = AppConstants.defaultMinTrackDurationMs,
+    void Function(int scanned, int found)? onProgress,
   }) async {
     final dir = Directory(folderPath);
     if (!await dir.exists()) {
@@ -88,12 +98,14 @@ class AudioScannerService {
     final artworkDir = await _ensureSubdir('open_it_artwork');
     final foundTracks = <Track>[];
     var skippedShort = 0;
+    var scannedCount = 0;
 
     try {
       await for (final entity in dir.list(recursive: true, followLinks: false)) {
         if (entity is! File) continue;
         if (!_isSupportedAudio(entity.path)) continue;
 
+        scannedCount++;
         final track = await _buildTrackFromFile(
           entity,
           artworkDir: artworkDir,
@@ -108,6 +120,12 @@ class AudioScannerService {
           continue;
         }
         foundTracks.add(track);
+        onProgress?.call(scannedCount, foundTracks.length);
+
+        // Yield periodically so the UI stays smooth during large scans
+        if (scannedCount % 4 == 0) {
+          await Future<void>.delayed(Duration.zero);
+        }
       }
     } on FileSystemException {
       // Skip unreadable protected subdirectories silently

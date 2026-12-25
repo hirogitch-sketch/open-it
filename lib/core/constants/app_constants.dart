@@ -3,7 +3,16 @@ class AppConstants {
 
   static const String appName = 'OPEN IT';
   static const String packageId = 'com.openit.player';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.1.0';
+  static const String appBuildNumber = '8';
+
+  // Developer Details (displayed in Settings -> About)
+  static const String developerName = 'Hirogitch';
+  static const String developerRole = 'Mobile App Developer';
+  static const String developerEmail = 'hirogitch@gmail.com';
+  static const String developerTelegram = 't.me/Nezume774';
+  static const String developerGithub =
+      'https://github.com/hirogitch-sketch/open-it';
   static const String databaseName = 'open_it.db';
   static const int databaseVersion = 1;
 
@@ -28,6 +37,7 @@ class AppConstants {
   static const String prefEqCustomGains = 'eq_custom_gains';
   static const String prefCrossfadeSeconds = 'crossfade_seconds';
   static const String prefPlaybackSpeed = 'playback_speed';
+  static const String prefAutoScanOnLaunch = 'auto_scan_on_launch';
 
   // Supported offline audio extensions (used in Phase 1 scanner/importer)
   static const List<String> supportedAudioExtensions = [

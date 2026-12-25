@@ -3,7 +3,8 @@
 **Modern Offline Music Player (Flutter · Android First · Bilingual EN/MY)**
 **OPEN IT — အော့ဖ်လိုင်း တေးဂီတဖွင့်စက်**
 
-- **Package ID:** `com.openit.player`
+- **Package ID:** `com.openit.player` · **Version:** `1.1.0 (Build 8)`
+- **Developer:** Hirogitch (`hirogitch@gmail.com` · `t.me/Nezume774`)
 - **Theme:** Modern Blue & Dark (default **Electric Blue**) + User-Customizable Theme Engine (presets, custom accent color picker, AMOLED black mode, gradient intensity)
 - **Languages:** English (`en`) & Burmese (`my` / မြန်မာ) — instant in-app switching, 100% offline
 - **Architecture:** Feature-first Flutter + Riverpod + SQLite (`sqflite`) + SharedPreferences

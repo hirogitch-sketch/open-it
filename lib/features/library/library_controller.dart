@@ -31,9 +31,11 @@ class LibraryState {
     required this.recentlyPlayed,
     required this.watchedFolders,
     required this.skipShortClips,
+    required this.autoScanOnLaunch,
     required this.sortOption,
     this.isLoading = false,
     this.isScanning = false,
+    this.scanFoundCount = 0,
   });
 
   final List<Track> tracks;
@@ -41,9 +43,11 @@ class LibraryState {
   final List<Track> recentlyPlayed;
   final List<String> watchedFolders;
   final bool skipShortClips;
+  final bool autoScanOnLaunch;
   final TrackSortOption sortOption;
   final bool isLoading;
   final bool isScanning;
+  final int scanFoundCount;
 
   static const LibraryState initial = LibraryState(
     tracks: [],
@@ -51,6 +55,7 @@ class LibraryState {
     recentlyPlayed: [],
     watchedFolders: [],
     skipShortClips: true,
+    autoScanOnLaunch: true,
     sortOption: TrackSortOption.dateAdded,
     isLoading: true,
   );
@@ -94,9 +99,11 @@ class LibraryState {
     List<Track>? recentlyPlayed,
     List<String>? watchedFolders,
     bool? skipShortClips,
+    bool? autoScanOnLaunch,
     TrackSortOption? sortOption,
     bool? isLoading,
     bool? isScanning,
+    int? scanFoundCount,
   }) {
     return LibraryState(
       tracks: tracks ?? this.tracks,
@@ -104,9 +111,11 @@ class LibraryState {
       recentlyPlayed: recentlyPlayed ?? this.recentlyPlayed,
       watchedFolders: watchedFolders ?? this.watchedFolders,
       skipShortClips: skipShortClips ?? this.skipShortClips,
+      autoScanOnLaunch: autoScanOnLaunch ?? this.autoScanOnLaunch,
       sortOption: sortOption ?? this.sortOption,
       isLoading: isLoading ?? this.isLoading,
       isScanning: isScanning ?? this.isScanning,
+      scanFoundCount: scanFoundCount ?? this.scanFoundCount,
     );
   }
 }
@@ -132,19 +141,35 @@ class LibraryController extends StateNotifier<LibraryState> {
         _prefs.getStringList(AppConstants.prefWatchedFolders) ?? const [];
     final skipShort =
         _prefs.getBool(AppConstants.prefSkipShortClips) ?? true;
+    final autoScan =
+        _prefs.getBool(AppConstants.prefAutoScanOnLaunch) ?? true;
     final sortOption = TrackSortOption.fromId(
       _prefs.getString(AppConstants.prefTrackSortOption),
     );
     state = state.copyWith(
       watchedFolders: watched,
       skipShortClips: skipShort,
+      autoScanOnLaunch: autoScan,
       sortOption: sortOption,
     );
     await refresh();
+
+    if (autoScan) {
+      // Run silent background auto-scan only if permission is already granted
+      scanWatchedAndDefaultFolders(silent: true);
+    }
   }
 
   int get _minDurationMs =>
       state.skipShortClips ? AppConstants.defaultMinTrackDurationMs : 0;
+
+  Future<bool> _canAutoScanSilently() async {
+    try {
+      return await _scanner.hasAudioPermission();
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<void> refresh() async {
     try {
@@ -206,20 +231,25 @@ class LibraryController extends StateNotifier<LibraryState> {
     }
   }
 
-  Future<LibraryActionFeedback?> scanWatchedAndDefaultFolders() async {
+  Future<LibraryActionFeedback?> scanWatchedAndDefaultFolders({
+    bool silent = false,
+  }) async {
     if (state.isScanning) return null;
-    state = state.copyWith(isScanning: true);
     try {
-      final granted = await _scanner.requestAudioPermission();
-      if (!granted) {
-        return const LibraryActionFeedback(
-          key: 'msg_permission_denied',
-          isError: true,
-        );
+      final hasPerm = silent
+          ? await _canAutoScanSilently()
+          : await _scanner.requestAudioPermission();
+      if (!hasPerm) {
+        return silent
+            ? null
+            : const LibraryActionFeedback(
+                key: 'msg_permission_denied',
+                isError: true,
+              );
       }
 
       final foldersToScan = <String>{...state.watchedFolders};
-      if (Platform.isAndroid && foldersToScan.isEmpty) {
+      if (Platform.isAndroid) {
         for (final dir in AudioScannerService.defaultAndroidMusicDirs) {
           if (await Directory(dir).exists()) {
             foldersToScan.add(dir);
@@ -228,16 +258,32 @@ class LibraryController extends StateNotifier<LibraryState> {
       }
 
       if (foldersToScan.isEmpty) {
-        return const LibraryActionFeedback(key: 'msg_no_folders_selected');
+        return silent
+            ? null
+            : const LibraryActionFeedback(key: 'msg_no_folders_selected');
       }
 
+      state = state.copyWith(isScanning: true, scanFoundCount: 0);
       final allFound = <Track>[];
+      final seenPaths = <String>{};
+      var totalFound = 0;
+
       for (final folder in foldersToScan) {
         final result = await _scanner.scanFolder(
           folder,
           minDurationMs: _minDurationMs,
+          onProgress: (_, found) {
+            state = state.copyWith(scanFoundCount: totalFound + found);
+          },
         );
-        allFound.addAll(result.tracks);
+        for (final t in result.tracks) {
+          final norm = p.normalize(t.filePath).toLowerCase();
+          if (seenPaths.add(norm)) {
+            allFound.add(t);
+          }
+        }
+        totalFound = allFound.length;
+        state = state.copyWith(scanFoundCount: totalFound);
       }
 
       await _repository.upsertTracks(allFound);
@@ -249,12 +295,14 @@ class LibraryController extends StateNotifier<LibraryState> {
         count: allFound.length,
       );
     } catch (_) {
-      return const LibraryActionFeedback(
-        key: 'msg_scan_error',
-        isError: true,
-      );
+      return silent
+          ? null
+          : const LibraryActionFeedback(
+              key: 'msg_scan_error',
+              isError: true,
+            );
     } finally {
-      state = state.copyWith(isScanning: false);
+      state = state.copyWith(isScanning: false, scanFoundCount: 0);
     }
   }
 
@@ -292,6 +340,11 @@ class LibraryController extends StateNotifier<LibraryState> {
   Future<void> toggleSkipShortClips(bool value) async {
     state = state.copyWith(skipShortClips: value);
     await _prefs.setBool(AppConstants.prefSkipShortClips, value);
+  }
+
+  Future<void> toggleAutoScanOnLaunch(bool value) async {
+    state = state.copyWith(autoScanOnLaunch: value);
+    await _prefs.setBool(AppConstants.prefAutoScanOnLaunch, value);
   }
 
   Future<void> setSortOption(TrackSortOption option) async {
